@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <csignal>
 #include <ostream>
 #include <termios.h>
@@ -16,6 +17,12 @@ Terminal::Terminal() {
 	std::cout << "\033[?25l"; // hide cursor
 	change_screen();
     clear();
+
+    get_sizes(height, width);
+
+    height /= 3;
+    width /= 2;
+    cels_status_buffer.resize(height * width, 0);
 }
 
 Terminal::~Terminal() {
@@ -84,7 +91,7 @@ std::string Terminal::to_utf8(char32_t c) {
     return result;
 }
 
-std::string Terminal::get_code(int word) {
+std::string Terminal::get_code(uint8_t word) {
     if (word == 0) {            // Space 
         return to_utf8(0x0020);
     } else if (word == 21) {    // Left half block
@@ -100,6 +107,9 @@ std::string Terminal::get_code(int word) {
 
 
 void Terminal::draw(int column, int row){
+    if (column >= width * 2 || row >= height * 3) {
+        return;
+    }
     int real_column = column / 2;
     int subcell_x = (column % 2) + 1;
 
@@ -107,10 +117,13 @@ void Terminal::draw(int column, int row){
     int subcell_y = row % 3;
     
     int position = 2 * subcell_y + subcell_x;
-    char word = 1 << (position - 1) ;
+    uint8_t word = 1 << (position - 1) ;
 
 	std::cout << "\033[" << real_row + 1 << ";" << real_column + 1 << "H";  // Thr terminal starts at (1,1)
 
-    std::cout << get_code(word) << std::flush;
+    size_t index = real_row * width + real_column;
+    cels_status_buffer[index] |= word;   // Merge new bits while preserving existing ones.
+
+    std::cout << get_code(cels_status_buffer[index]) << std::flush;
 }
 

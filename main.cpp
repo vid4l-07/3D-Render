@@ -8,7 +8,7 @@ int main() {
     int column; 
     term.get_center(row, column);
 
-    term.draw(2, 3);
+    term.draw(0, 0);
     std::cin.get();
 
     return 0;
