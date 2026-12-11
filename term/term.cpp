@@ -5,6 +5,7 @@
 #include <unistd.h>
 #include <sys/ioctl.h>
 #include <iostream>
+#include <algorithm>
 #include "term.h"
 
 Terminal::Terminal() {
@@ -50,9 +51,9 @@ void Terminal::clear(){
 	std::cout << "\033[?25l"; // hide cursor
 }
 
-void Terminal::get_center(int& rows, int& columns) {
-	rows = (height * 3) / 2;      // 3 subcells
-	columns = width;              // 2 subcells (width * 2 / 2)
+void Terminal::get_center(int& x, int& y) {
+	y = (height * 3) / 2;      // 3 subcells
+	x = width;              // 2 subcells (width * 2 / 2)
 }
 
 void Terminal::get_sizes(int& width, int& height) {
@@ -97,7 +98,7 @@ std::string Terminal::get_code(uint8_t word) {
     } else if (word == 63) {    // Full block
         return to_utf8(0x2588);
     } else {
-        return to_utf8(0x1FB00 + word - 1 - (word > 21) - (word > 42));
+        return to_utf8(0x1FB00 + word - 1 - (word > 21) - (word > 42));  
     }
 }
 
@@ -105,25 +106,26 @@ void Terminal::clear_buffer() {
     std::fill(cels_status_buffer.begin(), cels_status_buffer.end(), 0);    
 }
 
-void Terminal::set_pixel(int column, int row){
-    if (column < 0 || row < 0 || column >= width * 2 || row >= height * 3) {
+void Terminal::set_pixel(int x, int y){
+    if (x < 0 || y < 0 || x >= width * 2 || y >= height * 3) {
         return;
     }
-    int real_column = column / 2;
-    int subcell_x = (column % 2) + 1;
+    int real_x = x / 2;
+    int subcell_x = (x % 2) + 1;
 
-    int real_row = row / 3;
-    int subcell_y = row % 3;
+    int real_y = y / 3;
+    int subcell_y = y % 3;
     
     int position = 2 * subcell_y + subcell_x;
     uint8_t word = 1 << (position - 1) ;
 
-    size_t index = real_row * width + real_column;
-    cels_status_buffer[index] |= word;   // Merge new bits while preserving existing ones.
+    size_t index = real_y * width + real_x;
+    cels_status_buffer[index] |= word;              // Merge new bits while preserving existing ones.
 }
 
 void Terminal::render() {
-    for (int i = 0; i < cels_status_buffer.size(); i++) {
+    std::cout << "\033[H";
+    for (size_t i = 0; i < cels_status_buffer.size(); i++) {
         std::cout << get_code(cels_status_buffer[i]);
     }
     std::cout << std::flush;

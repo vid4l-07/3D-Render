@@ -42,9 +42,9 @@ class Terminal {
 
     void end();
 	void clear();
-	void get_center(int& rows, int& columns);
+	void get_center(int& x, int& y);
 	void get_sizes(int& width, int& height);
     void clear_buffer();
-    void set_pixel(int column, int row);
+    void set_pixel(int x, int y);
     void render();
 };

@@ -4,11 +4,11 @@
 int main() {
     Terminal term;
 
-    int row;
-    int column; 
-    term.get_center(row, column);
+    int y;
+    int x; 
+    term.get_center(x, y);
 
-    term.set_pixel(column, row);
+    term.set_pixel(0, 0);
     term.render();
     std::cin.get();
 
