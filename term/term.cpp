@@ -1,0 +1,116 @@
+#include <csignal>
+#include <ostream>
+#include <termios.h>
+#include <unistd.h>
+#include <sys/ioctl.h>
+#include <iostream>
+#include "term.h"
+
+Terminal::Terminal() {
+	termios newt;
+	tcgetattr(STDIN_FILENO, &oldt);
+	newt = oldt;
+	newt.c_lflag &= ~(ICANON | ECHO);
+	tcsetattr(STDIN_FILENO, TCSANOW, &newt);
+    disable_ctrl_c();
+	std::cout << "\033[?25l"; // hide cursor
+	change_screen();
+    clear();
+}
+
+Terminal::~Terminal() {
+	end();
+}
+
+void Terminal::disable_ctrl_c() {
+	signal(SIGINT, SIG_IGN);
+}
+
+void Terminal::change_screen() {
+	std::cout << "\033[?1049h"; // alternate screen
+}
+
+void Terminal::hide_cursor(){
+	std::cout << "\033[?25l"; // hide cursor
+}
+
+void Terminal::end(){
+    tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
+    std::cout << "\033[?25h"; // show cursor
+    std::cout << "\033[?1049l"; // return to previous screen
+}
+
+void Terminal::clear(){
+	std::cout << "\033[2J";
+	std::cout << "\033[?25l"; // hide cursor
+}
+
+void Terminal::get_center(int& rows, int& columns) {
+	struct winsize w;
+	ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
+	rows = (w.ws_row * 3) / 2;      // 3 subcells
+	columns = (w.ws_col * 2) / 2;   // 2 subcells
+}
+
+void Terminal::get_sizes(int& width, int& height) {
+	struct winsize w;
+    ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
+    height = w.ws_row * 3;  // 3 subcells
+    width = w.ws_col * 2;   // 2 subcells
+}
+
+std::string Terminal::to_utf8(char32_t c) {
+    std::string result;
+
+    if (c <= 0x7F) {
+        result += static_cast<char>(c);
+    }
+    else if (c <= 0x7FF) {
+        result += static_cast<char>(0xC0 | (c >> 6));
+        result += static_cast<char>(0x80 | (c & 0x3F));
+    }
+    else if (c <= 0xFFFF) {
+        result += static_cast<char>(0xE0 | (c >> 12));
+        result += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+        result += static_cast<char>(0x80 | (c & 0x3F));
+    }
+    else {
+        result += static_cast<char>(0xF0 | (c >> 18));
+        result += static_cast<char>(0x80 | ((c >> 12) & 0x3F));
+        result += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
+        result += static_cast<char>(0x80 | (c & 0x3F));
+    }
+
+    return result;
+}
+
+std::string Terminal::get_code(int word) {
+    if (word == 0) {            // Space 
+        return to_utf8(0x0020);
+    } else if (word == 21) {    // Left half block
+        return to_utf8(0x258C);
+    } else if (word == 42) {    // Right half block
+        return to_utf8(0x2590);
+    } else if (word == 63) {    // Full block
+        return to_utf8(0x2588);
+    } else {
+        return to_utf8(0x1FB00 + word - 1 - (word > 21) - (word > 42));
+    }
+}
+
+
+void Terminal::draw(int column, int row){
+    int real_column = column / 2;
+    int subcell_x = (column % 2) + 1;
+
+    int real_row = row / 3;
+    int subcell_y = row % 3;
+    
+    int position = 2 * subcell_y + subcell_x;
+    char word = 1 << (position - 1) ;
+
+	std::cout << "\033[" << real_row + 1 << ";" << real_column + 1 << "H";  // Thr terminal starts at (1,1)
+
+    std::cout << get_code(word) << std::flush;
+}
+
