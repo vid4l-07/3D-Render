@@ -44,5 +44,7 @@ class Terminal {
 	void clear();
 	void get_center(int& rows, int& columns);
 	void get_sizes(int& width, int& height);
-    void draw(int column, int row);
+    void clear_buffer();
+    void set_pixel(int column, int row);
+    void render();
 };

@@ -8,7 +8,8 @@ int main() {
     int column; 
     term.get_center(row, column);
 
-    term.draw(0, 0);
+    term.set_pixel(column, row);
+    term.render();
     std::cin.get();
 
     return 0;

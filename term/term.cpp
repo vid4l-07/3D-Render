@@ -18,10 +18,8 @@ Terminal::Terminal() {
 	change_screen();
     clear();
 
-    get_sizes(height, width);
+    get_sizes(width, height);
 
-    height /= 3;
-    width /= 2;
     cels_status_buffer.resize(height * width, 0);
 }
 
@@ -53,17 +51,15 @@ void Terminal::clear(){
 }
 
 void Terminal::get_center(int& rows, int& columns) {
-	struct winsize w;
-	ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
-	rows = (w.ws_row * 3) / 2;      // 3 subcells
-	columns = (w.ws_col * 2) / 2;   // 2 subcells
+	rows = (height * 3) / 2;      // 3 subcells
+	columns = width;              // 2 subcells (width * 2 / 2)
 }
 
 void Terminal::get_sizes(int& width, int& height) {
 	struct winsize w;
     ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
-    height = w.ws_row * 3;  // 3 subcells
-    width = w.ws_col * 2;   // 2 subcells
+    height = w.ws_row;
+    width = w.ws_col;
 }
 
 std::string Terminal::to_utf8(char32_t c) {
@@ -105,9 +101,12 @@ std::string Terminal::get_code(uint8_t word) {
     }
 }
 
+void Terminal::clear_buffer() {
+    std::fill(cels_status_buffer.begin(), cels_status_buffer.end(), 0);    
+}
 
-void Terminal::draw(int column, int row){
-    if (column >= width * 2 || row >= height * 3) {
+void Terminal::set_pixel(int column, int row){
+    if (column < 0 || row < 0 || column >= width * 2 || row >= height * 3) {
         return;
     }
     int real_column = column / 2;
@@ -119,11 +118,14 @@ void Terminal::draw(int column, int row){
     int position = 2 * subcell_y + subcell_x;
     uint8_t word = 1 << (position - 1) ;
 
-	std::cout << "\033[" << real_row + 1 << ";" << real_column + 1 << "H";  // Thr terminal starts at (1,1)
-
     size_t index = real_row * width + real_column;
     cels_status_buffer[index] |= word;   // Merge new bits while preserving existing ones.
+}
 
-    std::cout << get_code(cels_status_buffer[index]) << std::flush;
+void Terminal::render() {
+    for (int i = 0; i < cels_status_buffer.size(); i++) {
+        std::cout << get_code(cels_status_buffer[i]);
+    }
+    std::cout << std::flush;
 }
 
