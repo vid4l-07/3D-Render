@@ -4,18 +4,6 @@
 #include <string>
 #include <vector>
 
-enum Key{
-	KEY_MIN = 32,
-	KEY_UP = 65,
-	KEY_DOWN = 66,
-	KEY_RIGHT = 67,
-	KEY_LEFT = 68,
-	KEY_BACKSPACE = 127,
-	KEY_TAB = 9,
-	ENTER = 10,
-	ESC = 27
-};
-
 // Subcells format
 // |1|2|
 // |3|4|
@@ -40,6 +28,7 @@ class Terminal {
 	Terminal();
 	~Terminal();
 
+    char read_char();
     void end();
 	void clear();
 	void get_center(int& x, int& y);
