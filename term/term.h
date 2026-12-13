@@ -11,6 +11,11 @@
 
 class Terminal { 
 	private:
+    // Real terminal size
+    int rows;
+    int columns;
+    void get_sizes(int& columns, int& rows);
+
 	termios oldt;
     std::vector<uint8_t> cels_status_buffer; 
 
@@ -21,18 +26,19 @@ class Terminal {
     std::string to_utf8(char32_t c);
     std::string get_code(uint8_t word);
 
-    int height;
-    int width;
 
 	public:
 	Terminal();
 	~Terminal();
 
+    // Size with more resolution
+    int height;
+    int width;
+
     char read_char();
     void end();
 	void clear();
 	void get_center(int& x, int& y);
-	void get_sizes(int& width, int& height);
     void clear_buffer();
     void set_pixel(int x, int y);
     void render();

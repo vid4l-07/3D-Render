@@ -21,9 +21,12 @@ Terminal::Terminal() {
 	change_screen();
     clear();
 
-    get_sizes(width, height);
+    get_sizes(columns, rows);
 
-    cels_status_buffer.resize(height * width, 0);
+    height = rows * 3;                  // 3 subcells
+    width = columns * 2;                // 2 subcells
+
+    cels_status_buffer.resize(columns * rows, 0);
 }
 
 Terminal::~Terminal() {
@@ -69,15 +72,15 @@ void Terminal::clear(){
 }
 
 void Terminal::get_center(int& x, int& y) {
-	y = (height * 3) / 2;               // 3 subcells
-	x = width;                          // 2 subcells (width * 2 / 2)
+	y = height / 2;               // 3 subcells
+	x = width / 2;                          // 2 subcells (width * 2 / 2)
 }
 
-void Terminal::get_sizes(int& width, int& height) {
+void Terminal::get_sizes(int& columns, int& rows) {
 	struct winsize w;
     ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
-    height = w.ws_row;
-    width = w.ws_col;
+    columns = w.ws_col;
+    rows = w.ws_row;
 }
 
 std::string Terminal::to_utf8(char32_t c) {
@@ -124,7 +127,7 @@ void Terminal::clear_buffer() {
 }
 
 void Terminal::set_pixel(int x, int y){
-    if (x < 0 || y < 0 || x >= width * 2 || y >= height * 3) {
+    if (x < 0 || y < 0 || x >= width || y >= height) {
         return;
     }
     int real_x = x / 2;
@@ -136,7 +139,7 @@ void Terminal::set_pixel(int x, int y){
     int position = 2 * subcell_y + subcell_x;
     uint8_t word = 1 << (position - 1) ;
 
-    size_t index = real_y * width + real_x;
+    size_t index = real_y * columns + real_x;
     cels_status_buffer[index] |= word;              // Merge new bits while preserving existing ones.
 }
 
