@@ -11,14 +11,14 @@
 #include "term.h"
 
 Terminal::Terminal() {
-	termios newt;
-	tcgetattr(STDIN_FILENO, &oldt);
-	newt = oldt;
-	newt.c_lflag &= ~(ICANON | ECHO);
-	tcsetattr(STDIN_FILENO, TCSANOW, &newt);
+    termios newt;
+    tcgetattr(STDIN_FILENO, &oldt);
+    newt = oldt;
+    newt.c_lflag &= ~(ICANON | ECHO);
+    tcsetattr(STDIN_FILENO, TCSANOW, &newt);
     disable_ctrl_c();
-	std::cout << "\033[?25l";           // hide cursor
-	change_screen();
+    std::cout << "\033[?25l";           // hide cursor
+    change_screen();
     clear();
 
     get_sizes(columns, rows);
@@ -30,11 +30,11 @@ Terminal::Terminal() {
 }
 
 Terminal::~Terminal() {
-	end();
+    end();
 }
 
 void Terminal::disable_ctrl_c() {
-	signal(SIGINT, SIG_IGN);
+    signal(SIGINT, SIG_IGN);
 }
 
 char Terminal::read_char(){
@@ -53,11 +53,11 @@ char Terminal::read_char(){
 }
 
 void Terminal::change_screen() {
-	std::cout << "\033[?1049h";         // alternate screen
+    std::cout << "\033[?1049h";         // alternate screen
 }
 
 void Terminal::hide_cursor(){
-	std::cout << "\033[?25l";           // hide cursor
+    std::cout << "\033[?25l";           // hide cursor
 }
 
 void Terminal::end(){
@@ -67,20 +67,20 @@ void Terminal::end(){
 }
 
 void Terminal::clear(){
-	std::cout << "\033[2J";
-	std::cout << "\033[?25l";           // hide cursor
-}
-
-void Terminal::get_center(int& x, int& y) {
-	y = height / 2;               // 3 subcells
-	x = width / 2;                          // 2 subcells (width * 2 / 2)
+    std::cout << "\033[2J";
+    std::cout << "\033[?25l";           // hide cursor
 }
 
 void Terminal::get_sizes(int& columns, int& rows) {
-	struct winsize w;
+    struct winsize w;
     ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
     columns = w.ws_col;
     rows = w.ws_row;
+}
+
+void Terminal::get_center(int& x, int& y) {
+    y = height / 2;
+    x = width / 2;
 }
 
 std::string Terminal::to_utf8(char32_t c) {
@@ -135,7 +135,7 @@ void Terminal::set_pixel(int x, int y){
 
     int real_y = y / 3;
     int subcell_y = y % 3;
-    
+
     int position = 2 * subcell_y + subcell_x;
     uint8_t word = 1 << (position - 1) ;
 
