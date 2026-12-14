@@ -1,11 +1,8 @@
 #include "term/term.h"
+#include "model.h"
 #include <cmath>
 #include <chrono>
 #include <vector>
-
-struct Point {
-    float x, y, z;
-};
 
 void scale(Terminal& term, float& x, float& y) {       // Move (0, 0) to the center and normalize coordinates
     x = int((term.width-1) * (x + 1) /2);              // Substract 1 to include the last column
@@ -96,27 +93,6 @@ void rotate_z(Point& p, float angle) {
 Point translate_z(const Point& p, float z) {
     return {p.x,p.y,p.z + z};
 }
-
-std::vector<Point> model = {
-    {  0.25,  0.25,  0.25},
-    { -0.25,  0.25,  0.25},
-    { -0.25, -0.25,  0.25},
-    {  0.25, -0.25,  0.25},
-
-    {  0.25,  0.25,  -0.25},
-    { -0.25,  0.25,  -0.25},
-    { -0.25, -0.25,  -0.25},
-    {  0.25, -0.25,  -0.25},
-};
-
-std::vector<std::vector<size_t>> faces = {
-    {0,1,2,3},
-    {4,5,6,7},
-    {0,4},
-    {1,5},
-    {2,6},
-    {3,7}
-};
 
 int main() {
     Terminal term;
