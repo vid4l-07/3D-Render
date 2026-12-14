@@ -1,9 +1,14 @@
 #include "term/term.h"
 #include <cmath>
 #include <chrono>
+#include <vector>
+
+struct Point {
+    float x, y, z;
+};
 
 void scale(Terminal& term, float& x, float& y) {       // Move (0, 0) to the center and normalize coordinates
-    x = int((term.width-1) * (x + 1) /2);    // Substract 1 to include the last column
+    x = int((term.width-1) * (x + 1) /2);              // Substract 1 to include the last column
     y = int((term.height-1) * (1 - y) /2);
 }
 
@@ -12,18 +17,18 @@ void draw_2d(Terminal& term, float x, float y) {
     term.set_pixel(x, y);
 }
 
-void draw_3d(Terminal& term, float x, float y, float z) {
-    if (z == 0) { return; }
-    x = x/z;
-    y = y/z;
+void draw_3d(Terminal& term, const Point& p) {
+    if (p.z == 0) { return; }
+    float x = p.x/p.z;
+    float y = p.y/p.z;
     draw_2d(term, x, y);
 }
 
-void connect(Terminal& term, float x0, float y0, float z0, float x1, float y1, float z1) {  // Bresenham algorithm
-    x0 = x0 / z0;
-    y0 = y0 / z0;
-    x1 = x1 / z1;
-    y1 = y1 / z1;
+void connect(Terminal& term, const Point& p0, const Point& p1) {  // Bresenham algorithm
+    float x0 = p0.x / p0.z;
+    float y0 = p0.y / p0.z;
+    float x1 = p1.x / p1.z;
+    float y1 = p1.y / p1.z;
     scale(term, x0, y0);
     scale(term, x1, y1);
 
@@ -54,38 +59,64 @@ void connect(Terminal& term, float x0, float y0, float z0, float x1, float y1, f
     }
 }
 
-void rotate_x(float& x, float& y, float& z, float angle) {
+// Rotate around the origin (0,0)
+void rotate_x(Point& p, float angle) {
     float c = cos(angle);
     float s = sin(angle);
 
-    float newy = y * c - z * s;
-    float newz = y * s + z * c;
+    float newy = p.y * c - p.z * s;
+    float newz = p.y * s + p.z * c;
 
-    y = newy;
-    z = newz;
+    p.y = newy;
+    p.z = newz;
 }
 
-void rotate_y(float& x, float& y, float& z, float angle) {
+void rotate_y(Point& p, float angle) {
     float c = cos(angle);
     float s = sin(angle);
 
-    float newx = x * c + z * s;
-    float newz = -x * s + z * c;
+    float newx = p.x * c + p.z * s;
+    float newz = -p.x * s + p.z * c;
 
-    x = newx;
-    z = newz;
+    p.x = newx;
+    p.z = newz;
 }
 
-void rotate_z(float& x, float& y, float& z, float angle) {
+void rotate_z(Point& p, float angle) {
     float c = cos(angle);
     float s = sin(angle);
 
-    float newx = x * c - y * s;
-    float newy = x * s + y * c;
+    float newx = p.x * c - p.y * s;
+    float newy = p.x * s + p.y * c;
 
-    x = newx;
-    y = newy;
+    p.x = newx;
+    p.y = newy;
 }
+
+Point translate_z(const Point& p, float z) {
+    return {p.x,p.y,p.z + z};
+}
+
+std::vector<Point> model = {
+    {  0.25,  0.25,  0.25},
+    { -0.25,  0.25,  0.25},
+    { -0.25, -0.25,  0.25},
+    {  0.25, -0.25,  0.25},
+
+    {  0.25,  0.25,  -0.25},
+    { -0.25,  0.25,  -0.25},
+    { -0.25, -0.25,  -0.25},
+    {  0.25, -0.25,  -0.25},
+};
+
+std::vector<std::vector<size_t>> faces = {
+    {0,1,2,3},
+    {4,5,6,7},
+    {0,4},
+    {1,5},
+    {2,6},
+    {3,7}
+};
 
 int main() {
     Terminal term;
@@ -93,13 +124,9 @@ int main() {
     using clock = std::chrono::steady_clock;
     auto last_frame = clock::now();
 
-    const auto frame_duration = std::chrono::milliseconds(30);
+    const auto frame_duration = std::chrono::milliseconds(100);
 
-    int center_y;
-    int center_x; 
-    term.get_center(center_x, center_y);
-    float x1, y1, z1, x2, y2, z2;
-    float angle = 0;
+    float angle = 0.1;
 
     while (true) {
         if (term.read_char() == 'q') {
@@ -111,67 +138,19 @@ int main() {
             continue;
         last_frame = now;
 
+        for (auto& p : model) {
+            rotate_y(p, angle);
+            draw_3d(term, translate_z(p, 1));
+        }
 
-        x1=-0.5; y1=0.5; z1=2; x2=0.5; y2=0.5; z2=2;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
+        for (const auto& face : faces) {
+            for (size_t i = 0; i < face.size(); ++i) {
+                Point a = model[face[i]];
+                Point b = model[face[(i+1) % face.size()]];
+                connect(term, translate_z(a, 1), translate_z(b,1));
+            }
+        }
 
-        x1=0.5; y1=0.5; z1=2; x2=0.5; y2=-0.5; z2=2;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
-
-        x1=0.5; y1=-0.5; z1=2; x2=-0.5; y2=-0.5; z2=2;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
-
-        x1=-0.5; y1=-0.5; z1=2; x2=-0.5; y2=0.5; z2=2;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
-
-        x1=-0.5; y1=0.5; z1=1; x2=0.5; y2=0.5; z2=1;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
-
-        x1=0.5; y1=0.5; z1=1; x2=0.5; y2=-0.5; z2=1;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
-
-        x1=0.5; y1=-0.5; z1=1; x2=-0.5; y2=-0.5; z2=1;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
-
-        x1=-0.5; y1=-0.5; z1=1; x2=-0.5; y2=0.5; z2=1;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
-
-        x1=-0.5; y1=0.5; z1=1; x2=-0.5; y2=0.5; z2=2;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
-
-        x1=0.5; y1=0.5; z1=1; x2=0.5; y2=0.5; z2=2;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
-
-        x1=0.5; y1=-0.5; z1=1; x2=0.5; y2=-0.5; z2=2;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
-
-        x1=-0.5; y1=-0.5; z1=1; x2=-0.5; y2=-0.5; z2=2;
-        z1-=1.5; z2-=1.5;
-        rotate_y(x1,y1,z1,angle); rotate_y(x2,y2,z2,angle);
-        connect(term,x1,y1,z1+1.5,x2,y2,z2+1.5);
-        angle += 0.01;
         term.render();
         term.clear_buffer();
     }
