@@ -131,13 +131,13 @@ void Terminal::set_pixel(int x, int y){
         return;
     }
     int real_x = x / 2;
-    int subcell_x = (x % 2) + 1;
-
     int real_y = y / 3;
+
+    int subcell_x = (x % 2) + 1;
     int subcell_y = y % 3;
 
     int position = 2 * subcell_y + subcell_x;
-    uint8_t word = 1 << (position - 1) ;
+    uint8_t word = 1 << (position - 1);
 
     size_t index = real_y * columns + real_x;
     cels_status_buffer[index] |= word;              // Merge new bits while preserving existing ones.
