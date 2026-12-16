@@ -4,11 +4,12 @@
 
 # Usage
 
-Run it with:
-´´´bash
+Run the program with:
+
+```bash
 git clone https://github.com/vid4l-07/3D-Render.git
 cd 3D-Render
 make run
-´´´
+```
 
-Exit the program by pressing 'q'.
+Exit by pressing 'q'.
