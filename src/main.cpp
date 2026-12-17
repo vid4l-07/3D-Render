@@ -4,7 +4,7 @@
 #include <chrono>
 #include <vector>
 
-void scale(Terminal& term, float& x, float& y) {       // Move (0, 0) to the center and normalize coordinates
+void scale(const Terminal& term, float& x, float& y) {       // Move (0, 0) to the center and normalize coordinates
     x = int((term.width-1) * (x + 1) /2);              // Substract 1 to include the last column
     y = int((term.height-1) * (1 - y) /2);
 }
@@ -15,7 +15,7 @@ void draw_2d(Terminal& term, float x, float y) {
 }
 
 void draw_3d(Terminal& term, const Point& p) {
-    if (p.z == 0) { return; }
+    if (p.z <= 0) { return; }
     float x = p.x/p.z;
     float y = p.y/p.z;
     draw_2d(term, x, y);
